@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galería Hockey · Club Banco Ciudad</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Bebas Neue', 'sans-serif'],
+            body: ['DM Sans', 'sans-serif'],
+          },
+          colors: {
+            gold: '#C8A84B',
+            'gold-light': '#e8c96c',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body { font-family: 'DM Sans', sans-serif; }
+    .stripe-bg {
+      background-image: repeating-linear-gradient(
+        -45deg, transparent, transparent 6px,
+        rgba(200,168,75,0.05) 6px, rgba(200,168,75,0.05) 12px
+      );
+    }
+    .card-img { transition: transform 0.45s ease; }
+    .photo-card:hover .card-img { transform: scale(1.08); }
+    .card-overlay { opacity: 0; transition: opacity 0.3s ease; }
+    .photo-card:hover .card-overlay { opacity: 1; }
+    .card-info { transform: translateY(6px); opacity: 0; transition: all 0.3s ease; }
+    .photo-card:hover .card-info { transform: translateY(0); opacity: 1; }
+    #lightbox { display: none; }
+    #lightbox.open { display: flex; }
+    .filter-btn { transition: all 0.18s ease; }
+    ::-webkit-scrollbar { height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+  </style>
+</head>
+
+<body class="bg-zinc-950 text-white min-h-screen">
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     ▶▶  ZONA DE EDICIÓN DE FOTOS  ◀◀
+     Agregá o quitá objetos de este array para gestionar la galería.
+
+     CAMPOS:
+       url    → Link directo de la imagen (ver instrucciones OneDrive abajo)
+       cat    → Categoría: "7ma" | "6ta" | "5ta" | "Intermedia" | "Primera"
+       rival  → Nombre del equipo rival
+       fecha  → Fecha en formato "DD Mon AAAA" (ej: "01 Jun 2025")
+
+     CÓMO OBTENER EL LINK DIRECTO DE ONEDRIVE:
+       1. Abrí el archivo en OneDrive → Compartir → Copiar vínculo
+       2. Tendrás algo como: https://1drv.ms/i/s!Axxxxxxxxx
+       3. Pegalo en un conversor como https://onedrive.live.com/redir?...
+          o modificá el link así:
+          - Original:  https://onedrive.live.com/...?resid=ABC&authkey=XXX
+          - Directo:   https://onedrive.live.com/download?resid=ABC&authkey=XXX
+          (reemplazá el path por "download" y agregá los parámetros)
+═══════════════════════════════════════════════════════════════════════════ -->
+<script>
+const FOTOS = [
+  // ── 7ma División ─────────────────────────────────────────────────────────
+  { url: "https://placehold.co/800x600/1a1a1a/C8A84B?text=Foto+7ma", cat: "7ma",        rival: "Los Matreros", fecha: "01 Jun 2025" },
+  { url: "https://placehold.co/800x600/111111/aaaaaa?text=Foto+7ma", cat: "7ma",        rival: "Hurling",       fecha: "08 Jun 2025" },
+  { url: "https://placehold.co/800x600/0d0d0d/888888?text=Foto+7ma", cat: "7ma",        rival: "San Fernando",  fecha: "15 Jun 2025" },
+
+  // ── 6ta División ─────────────────────────────────────────────────────────
+  { url: "https://placehold.co/800x600/1a1a1a/C8A84B?text=Foto+6ta", cat: "6ta",        rival: "GEBA",          fecha: "01 Jun 2025" },
+  { url: "https://placehold.co/800x600/111111/aaaaaa?text=Foto+6ta", cat: "6ta",        rival: "Lomas",         fecha: "08 Jun 2025" },
+  { url: "https://placehold.co/800x600/0d0d0d/888888?text=Foto+6ta", cat: "6ta",        rival: "Belgrano AC",   fecha: "15 Jun 2025" },
+
+  // ── 5ta División ─────────────────────────────────────────────────────────
+  { url: "https://placehold.co/800x600/1a1a1a/C8A84B?text=Foto+5ta", cat: "5ta",        rival: "Hindu",         fecha: "01 Jun 2025" },
+  { url: "https://placehold.co/800x600/111111/aaaaaa?text=Foto+5ta", cat: "5ta",        rival: "San Isidro",    fecha: "08 Jun 2025" },
+  { url: "https://placehold.co/800x600/0d0d0d/888888?text=Foto+5ta", cat: "5ta",        rival: "Obras",         fecha: "15 Jun 2025" },
+
+  // ── Intermedia ────────────────────────────────────────────────────────────
+  { url: "https://placehold.co/800x600/1a1a1a/C8A84B?text=Intermedia", cat: "Intermedia", rival: "Champagnat",  fecha: "01 Jun 2025" },
+  { url: "https://placehold.co/800x600/111111/aaaaaa?text=Intermedia", cat: "Intermedia", rival: "CUBA",        fecha: "08 Jun 2025" },
+  { url: "https://placehold.co/800x600/0d0d0d/888888?text=Intermedia", cat: "Intermedia", rival: "Del Plata",  fecha: "15 Jun 2025" },
+
+  // ── Primera División ──────────────────────────────────────────────────────
+  { url: "https://placehold.co/800x600/1a1a1a/C8A84B?text=Primera",   cat: "Primera",    rival: "Los Matreros", fecha: "01 Jun 2025" },
+  { url: "https://placehold.co/800x600/111111/aaaaaa?text=Primera",   cat: "Primera",    rival: "San Fernando", fecha: "08 Jun 2025" },
+  { url: "https://placehold.co/800x600/0d0d0d/888888?text=Primera",   cat: "Primera",    rival: "Hurling",      fecha: "15 Jun 2025" },
+];
+</script>
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+
+
+<!-- HEADER -->
+<header class="relative overflow-hidden border-b border-white/10">
+  <div class="absolute inset-0 stripe-bg"></div>
+  <div class="absolute inset-0 bg-gradient-to-b from-zinc-950 via-zinc-950/95 to-zinc-950"></div>
+  <!-- Línea dorada superior -->
+  <div class="relative h-1 w-full bg-gradient-to-r from-gold to-gold-light"></div>
+
+  <div class="relative max-w-7xl mx-auto px-4 py-8 md:py-12">
+    <div class="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-10">
+
+      <!-- Logo (reemplazá la imagen por tu logo real) -->
+      <div class="flex-shrink-0">
+        <div class="w-20 h-20 md:w-24 md:h-24 rounded-full border-2 border-gold bg-zinc-900 flex items-center justify-center shadow-lg shadow-yellow-900/20">
+          <!-- ▼ Reemplazá esto con: <img src="logo.png" alt="Logo" class="w-full h-full rounded-full object-cover" /> -->
+          <span class="text-[9px] font-bold text-gold text-center leading-tight tracking-wide px-1 uppercase">Club<br>Banco<br>Ciudad</span>
+        </div>
+      </div>
+
+      <!-- Títulos -->
+      <div class="flex-1 text-center md:text-left">
+        <p class="text-xs tracking-[0.35em] uppercase text-white/35 mb-1">Club Banco Ciudad &middot; Hockey</p>
+        <h1 class="font-display text-5xl md:text-7xl leading-none tracking-wide">
+          GALERÍA DE<br>
+          <span class="text-gold">PARTIDOS</span>
+        </h1>
+        <p class="mt-3 text-white/45 text-sm md:text-base max-w-md">
+          Revivé los mejores momentos de cada fecha. Seleccioná una categoría para explorar las fotos.
+        </p>
+      </div>
+
+      <!-- Stats -->
+      <div class="flex md:flex-col gap-6 md:gap-3 text-center flex-shrink-0">
+        <div>
+          <p id="stat-fotos" class="font-display text-3xl md:text-4xl text-gold">—</p>
+          <p class="text-xs text-white/35 uppercase tracking-wider">Fotos</p>
+        </div>
+        <div>
+          <p class="font-display text-3xl md:text-4xl text-gold">5</p>
+          <p class="text-xs text-white/35 uppercase tracking-wider">Divisiones</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+
+<!-- FILTROS (sticky) -->
+<div class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-white/5">
+  <div class="max-w-7xl mx-auto px-4 py-3">
+    <div class="flex items-center gap-2 md:gap-3 overflow-x-auto pb-0.5">
+      <span class="flex-shrink-0 text-white/25 text-xs uppercase tracking-widest mr-1 flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        Filtrar
+      </span>
+      <!-- Los botones se generan con JS, pero podés agregarlos manualmente si querés -->
+      <div id="filtros" class="flex gap-2"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- GALERÍA -->
+<main class="max-w-7xl mx-auto px-4 py-8 md:py-12">
+
+  <!-- Encabezado de sección -->
+  <div class="flex items-center justify-between mb-6">
+    <h2 class="flex items-center gap-2 text-white/50 text-xs uppercase tracking-widest">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C8A84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span id="label-cat">Todas las categorías</span>
+    </h2>
+    <span id="label-count" class="text-white/25 text-sm"></span>
+  </div>
+
+  <!-- Grid de fotos -->
+  <div id="galeria" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5"></div>
+
+  <!-- Estado vacío -->
+  <div id="vacio" class="hidden flex-col items-center justify-center py-24 text-white/20">
+    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    <p class="mt-4 text-lg">No hay fotos en esta categoría aún.</p>
+  </div>
+
+</main>
+
+
+<!-- FOOTER -->
+<footer class="border-t border-white/5 mt-4">
+  <div class="max-w-7xl mx-auto px-4 py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-white/20 text-sm">
+    <span>Club Banco Ciudad &middot; Sección Hockey</span>
+    <span>Todas las divisiones</span>
+  </div>
+</footer>
+
+
+<!-- LIGHTBOX -->
+<div
+  id="lightbox"
+  class="fixed inset-0 z-50 flex-col items-center justify-center bg-black/95 backdrop-blur-sm"
+  onclick="cerrarLightbox(event)"
+>
+  <button
+    onclick="cerrarLightbox()"
+    class="absolute top-4 right-4 z-10 p-2 rounded-full bg-white/10 hover:bg-white/25 transition-colors"
+    aria-label="Cerrar"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+
+  <div id="lb-counter" class="absolute top-4 left-1/2 -translate-x-1/2 text-white/40 text-sm font-mono tracking-widest"></div>
+
+  <!-- Imagen -->
+  <div class="flex-1 w-full flex items-center justify-center px-14 py-16 md:px-20">
+    <img
+      id="lb-img"
+      src=""
+      alt=""
+      class="max-h-full max-w-full object-contain rounded-lg shadow-2xl"
+      onclick="event.stopPropagation()"
+    />
+  </div>
+
+  <!-- Info -->
+  <div class="pb-6 flex flex-col items-center gap-1.5" onclick="event.stopPropagation()">
+    <span id="lb-cat" class="px-3 py-0.5 rounded-full text-xs font-bold tracking-widest uppercase bg-gold text-black"></span>
+    <p id="lb-rival" class="text-white text-lg font-semibold tracking-wide mt-1"></p>
+    <p id="lb-fecha" class="text-white/40 text-sm flex items-center gap-1.5">
+      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span id="lb-fecha-txt"></span>
+    </p>
+  </div>
+
+  <!-- Navegación -->
+  <button
+    onclick="navLightbox(-1); event.stopPropagation()"
+    class="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/25 transition-colors"
+    aria-label="Anterior"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>
+  <button
+    onclick="navLightbox(1); event.stopPropagation()"
+    class="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/25 transition-colors"
+    aria-label="Siguiente"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+</div>
+
+
+<script>
+// ── Estado ────────────────────────────────────────────────────────────────────
+const CATS = ["Todas", "7ma", "6ta", "5ta", "Intermedia", "Primera"];
+let categoriaActiva = "Todas";
+let fotosFiltradas   = [];
+let lbIndex          = 0;
+
+// ── Inicialización ────────────────────────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("stat-fotos").textContent = FOTOS.length;
+  renderFiltros();
+  renderGaleria();
+});
+
+// ── Filtros ───────────────────────────────────────────────────────────────────
+function renderFiltros() {
+  const cont = document.getElementById("filtros");
+  cont.innerHTML = CATS.map(cat => `
+    <button
+      class="filter-btn flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-semibold tracking-wide border
+        ${cat === categoriaActiva
+          ? "bg-gold text-black border-gold"
+          : "border-white/10 text-white/50 hover:bg-white/8 hover:text-white"}"
+      onclick="setCategoria('${cat}')"
+    >${cat}</button>
+  `).join("");
+}
+
+function setCategoria(cat) {
+  categoriaActiva = cat;
+  renderFiltros();
+  renderGaleria();
+}
+
+// ── Galería ───────────────────────────────────────────────────────────────────
+function renderGaleria() {
+  fotosFiltradas = categoriaActiva === "Todas"
+    ? FOTOS
+    : FOTOS.filter(f => f.cat === categoriaActiva);
+
+  const galeria = document.getElementById("galeria");
+  const vacio   = document.getElementById("vacio");
+  const lblCat  = document.getElementById("label-cat");
+  const lblCnt  = document.getElementById("label-count");
+
+  lblCat.textContent = categoriaActiva === "Todas" ? "Todas las categorías" : `División ${categoriaActiva}`;
+  lblCnt.textContent = `${fotosFiltradas.length} foto${fotosFiltradas.length !== 1 ? "s" : ""}`;
+
+  if (fotosFiltradas.length === 0) {
+    galeria.innerHTML = "";
+    vacio.classList.remove("hidden");
+    vacio.classList.add("flex");
+    return;
+  }
+  vacio.classList.add("hidden");
+  vacio.classList.remove("flex");
+
+  galeria.innerHTML = fotosFiltradas.map((foto, i) => `
+    <div
+      class="photo-card group relative overflow-hidden rounded-xl cursor-pointer bg-zinc-900 shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300"
+      style="aspect-ratio:4/3"
+      onclick="abrirLightbox(${i})"
+    >
+      <img
+        src="${foto.url}"
+        alt="${foto.cat} vs ${foto.rival}"
+        class="card-img w-full h-full object-cover"
+        loading="lazy"
+      />
+      <!-- Overlay degradado -->
+      <div class="card-overlay absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"></div>
+      <!-- Badge categoría -->
+      <div class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-xs font-bold tracking-widest uppercase bg-gold text-black shadow">
+        ${foto.cat}
+      </div>
+      <!-- Ícono cámara -->
+      <div class="card-overlay absolute inset-0 flex items-center justify-center">
+        <div class="p-3 rounded-full bg-white/20 backdrop-blur-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+      </div>
+      <!-- Info inferior -->
+      <div class="card-info absolute bottom-0 left-0 right-0 p-4">
+        <p class="text-white font-bold text-sm leading-tight">vs ${foto.rival}</p>
+        <p class="text-white/55 text-xs flex items-center gap-1 mt-0.5">
+          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          ${foto.fecha}
+        </p>
+      </div>
+    </div>
+  `).join("");
+}
+
+// ── Lightbox ──────────────────────────────────────────────────────────────────
+function abrirLightbox(index) {
+  lbIndex = index;
+  actualizarLightbox();
+  const lb = document.getElementById("lightbox");
+  lb.classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function cerrarLightbox(e) {
+  if (e && e.target !== document.getElementById("lightbox")) return;
+  document.getElementById("lightbox").classList.remove("open");
+  document.body.style.overflow = "";
+}
+
+function navLightbox(dir) {
+  lbIndex = (lbIndex + dir + fotosFiltradas.length) % fotosFiltradas.length;
+  actualizarLightbox();
+}
+
+function actualizarLightbox() {
+  const foto = fotosFiltradas[lbIndex];
+  document.getElementById("lb-img").src          = foto.url;
+  document.getElementById("lb-img").alt          = `${foto.cat} vs ${foto.rival}`;
+  document.getElementById("lb-cat").textContent  = foto.cat;
+  document.getElementById("lb-rival").innerHTML  = `Banco Ciudad <span style="color:rgba(255,255,255,0.35);margin:0 4px;">vs</span> ${foto.rival}`;
+  document.getElementById("lb-fecha-txt").textContent = foto.fecha;
+  document.getElementById("lb-counter").textContent   = `${lbIndex + 1} / ${fotosFiltradas.length}`;
+}
+
+// Teclado: Escape, flechas
+document.addEventListener("keydown", e => {
+  const lb = document.getElementById("lightbox");
+  if (!lb.classList.contains("open")) return;
+  if (e.key === "Escape")      { document.getElementById("lightbox").classList.remove("open"); document.body.style.overflow = ""; }
+  if (e.key === "ArrowLeft")   navLightbox(-1);
+  if (e.key === "ArrowRight")  navLightbox(1);
+});
+</script>
+
+</body>
+</html>
